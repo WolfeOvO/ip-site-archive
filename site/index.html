@@ -9,11 +9,11 @@
 <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d1013" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/style.css?v=32">
-<script src="/assets/theme.js?v=32"></script>
-<script src="/assets/vendor/echarts.min.js?v=32" defer></script>
-<script src="/assets/viz.js?v=32" defer></script>
-<script src="/assets/app.js?v=32" defer></script>
+<link rel="stylesheet" href="/assets/style.css?v=38">
+<script src="/assets/theme.js?v=38"></script>
+<script src="/assets/vendor/echarts.min.js?v=38" defer></script>
+<script src="/assets/viz.js?v=38" defer></script>
+<script src="/assets/app.js?v=38" defer></script>
 </head>
 <body>
 <a class="skip" href="#q">跳到查询</a>
@@ -30,18 +30,20 @@
 
 <main class="wrap" id="main">
   <section class="hero">
-    <h1>查一个 IP</h1>
-    <p class="lede">位置、网络类型、风险标记和黑名单，一页看完。支持 IPv4、IPv6、域名和 ASN。</p>
+    <p class="eyebrow"><span class="dot-live" aria-hidden="true"></span>IP INTELLIGENCE</p>
+    <h1>查一个 <em>IP</em></h1>
+    <p class="lede">位置、网络类型、风险标记与黑名单，一次查清。</p>
     <form class="search" id="search" role="search" novalidate>
+      <span class="search-ic" aria-hidden="true"></span>
       <label class="vh" for="q">IP、域名或 ASN</label>
-      <input id="q" name="q" type="text" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1.1.1.1 · example.com · AS13335" aria-describedby="hint">
+      <input id="q" name="q" type="text" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1.1.1.1 / example.com / AS13335">
       <button class="btn" type="submit">查询</button>
     </form>
-    <p class="hint" id="hint">
-      <span>查询由浏览器直接发往 ipx.al，不经过本站服务器；一次约 3–6 秒。</span>
+    <div class="quick">
       <button class="linkbtn" id="self" type="button">查我的 IP</button>
-    </p>
-    <div class="examples" id="examples" aria-label="示例查询"></div>
+      <span class="quick-sep" aria-hidden="true"></span>
+      <div class="examples" id="examples" aria-label="示例查询"></div>
+    </div>
   </section>
 
   <div class="status" id="status" role="status" aria-live="polite"></div>

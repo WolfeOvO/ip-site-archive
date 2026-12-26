@@ -125,7 +125,7 @@
 
   /* ECharts 图表容器：先占位，插入 DOM 后再 init（echarts 需要容器有尺寸） */
   function chartBox(kind, data, height, label) {
-    var el = h('div', { class: 'chart', attrs: { role: 'img', 'aria-label': label || ('图表：' + kind) } });
+    var el = h('div', { class: 'chart', attrs: { role: 'img', 'aria-label': label || ('图表：' + kind), 'data-kind': kind } });
     el.style.height = (height || 220) + 'px';
     el.__chart = { kind: kind, data: data };
     return el;
@@ -865,6 +865,16 @@
     }
   }
 
+  /* KPI 磁贴：大数字 + 标签 */
+  function kpi(label, value, sub, tone) {
+    var tile = h('div', { class: 'kpi' + (tone ? ' kpi-' + tone : '') },
+      h('span', { class: 'kpi-label', text: label }),
+      h('strong', { class: 'kpi-val mono', text: value }),
+      sub ? h('span', { class: 'kpi-sub', text: sub }) : null
+    );
+    return tile;
+  }
+
   function renderReport(d, ctx) {
     var frag = document.createDocumentFragment();
     var loc = d.location || {};
@@ -921,6 +931,8 @@
     }
 
     var score = (typeof health.score === 'number') ? health.score : null;
+    var gcls = gradeClass(score);
+    document.documentElement.dataset.grade = gcls;
     var scoreBox = h('div', { class: 'score' });
     if (score != null) {
       var ring = h('div', { class: 'ring ' + gradeClass(score) });
@@ -933,7 +945,31 @@
       append(scoreBox, h('div', { class: 'cap', text: '未给出健康分' }));
     }
 
-    append(frag, h('section', { class: 'card idcard' }, idMain, scoreBox));
+    /* 顶部吸附条：滚动时始终能看到当前 IP 与分数 */
+    var sumline = h('div', { class: 'sumline' },
+      h('span', { class: 'sum-dot ' + gcls }),
+      h('span', { class: 'sum-ip mono', text: d.ip || '—' }),
+      chip(typeLabel(health.ipType) || '未判定', 'mute'),
+      native.verdict ? chip(nativeLabel(native.verdict), native.verdict === 'native' ? 'good' : 'warn') : null,
+      h('span', { class: 'sum-spacer' }),
+      score != null ? h('span', { class: 'sum-score mono', text: String(score) }) : null,
+      score != null ? h('span', { class: 'sum-grade', text: health.grade || '' }) : null
+    );
+    append(frag, sumline);
+
+    /* KPI 磁贴 */
+    var dnsblListNow = Array.isArray((d.dnsbl || {}).list) ? d.dnsbl.list : [];
+    var listedNow = dnsblListNow.filter(function (x) { return x.status === 'listed'; }).length;
+    var kpis = h('div', { class: 'kpis' },
+      kpi('健康分', score != null ? String(score) : '—', health.grade ? (health.grade + (health.ceiling != null ? ' · 上限 ' + health.ceiling : '')) : '', gcls),
+      kpi('网络类型', typeLabel(health.ipType), type.pseudoResi ? '疑似伪家宽' : (native.verdict ? nativeLabel(native.verdict) : '')),
+      kpi('原生性', nativeLabel(native.verdict), native.regCountry ? '注册 ' + native.regCountry : ''),
+      kpi('开放端口', Array.isArray(exposure.ports) ? String(exposure.ports.length) : '—', Array.isArray(exposure.ports) && exposure.ports.length ? exposure.ports.slice(0, 4).join(' / ') + (exposure.ports.length > 4 ? ' …' : '') : '未扫描', typeof exposure.ports === 'object' && exposure.ports.length ? 'good' : ''),
+      kpi('DNSBL', dnsblListNow.length ? listedNow + ' / ' + dnsblListNow.length : '—', listedNow ? '命中 ' + listedNow + ' 项' : '未命中', listedNow ? 'bad' : (dnsblListNow.length ? 'good' : '')),
+      kpi('人类流量', typeof network.humanPct === 'number' ? network.humanPct + '%' : '—', network.radarDate ? 'Radar · ' + network.radarDate : '无数据', '')
+    );
+
+    append(frag, h('section', { class: 'card idcard' }, idMain, scoreBox, kpis));
 
     /* --- 概览 --- */
     var facts = [];
@@ -942,8 +978,6 @@
     facts.push(fact('时区', loc.timezone || '—', true));
     facts.push(fact('自治系统', d.asn ? asnButton(d.asn) : '—'));
     facts.push(fact('运营者', d.org || '—'));
-    facts.push(fact('网络类型', typeLabel(health.ipType)));
-    facts.push(fact('原生性', nativeLabel(native.verdict) + (native.regCountry ? '（注册 ' + native.regCountry + ' · 使用 ' + (native.useCountry || '—') + '）' : '')));
     facts.push(fact('路由前缀', routing.prefix || '—', true));
     facts.push(fact('RPKI', rpkiLabel(routing.rpki)));
     facts.push(fact('人类流量', typeof network.humanPct === 'number' ? network.humanPct + '%' + (network.radarDate ? '（' + network.radarDate + '）' : '') : '—'));
@@ -1014,13 +1048,7 @@
     var categories = Array.isArray(d.categories) ? d.categories : [];
     if (categories.length) {
       var ccard = h('section', { class: 'card' }, h('h2', { text: '风险维度' }));
-      append(ccard, chartBox('radar', { categories: categories }, 340, '风险维度雷达图'));
-      append(ccard, h('div', { class: 'viz' }, riskDotMatrix(categories)));
-      append(ccard, h('p', { class: 'legend' },
-        h('span', { class: 'lg-dot ok' }), ' 未见命中　',
-        h('span', { class: 'lg-dot hit' }), ' 命中　',
-        h('span', { class: 'lg-dot unk' }), ' 未检测'
-      ));
+      append(ccard, chartBox('radar', { categories: categories }, 360, '风险维度雷达图'));
       var cats = h('div', { class: 'cats' });
       categories.forEach(function (cat) {
         var box = h('div', { class: 'cat' + (cat.hits > 0 ? ' hit' : '') });
@@ -1211,9 +1239,7 @@
     );
     if (typeof d.tookMs === 'number') append(meta, h('span', { text: '· 耗时 ' + (d.tookMs / 1000).toFixed(1) + ' 秒' }));
     if (health.model) append(meta, h('span', { text: '· 模型 ' + health.model }));
-    if (d.ip && /^[0-9a-f:.]+$/i.test(d.ip)) {
-      append(meta, h('a', { attrs: { href: 'https://ipx.al/' + encodeURIComponent(d.ip), target: '_blank', rel: 'noopener noreferrer' } }, '在 ipx.al 查看完整报告'));
-    }
+
     append(frag, meta);
 
     return frag;
@@ -1252,7 +1278,31 @@
     } else {
       append(scoreBox, h('div', { class: 'cap', text: '无人类流量数据' }));
     }
-    append(frag, h('section', { class: 'card idcard' }, idMain, scoreBox));
+    /* 顶部吸附条：滚动时始终能看到当前 IP 与分数 */
+    var sumline = h('div', { class: 'sumline' },
+      h('span', { class: 'sum-dot ' + gcls }),
+      h('span', { class: 'sum-ip mono', text: d.ip || '—' }),
+      chip(typeLabel(health.ipType) || '未判定', 'mute'),
+      native.verdict ? chip(nativeLabel(native.verdict), native.verdict === 'native' ? 'good' : 'warn') : null,
+      h('span', { class: 'sum-spacer' }),
+      score != null ? h('span', { class: 'sum-score mono', text: String(score) }) : null,
+      score != null ? h('span', { class: 'sum-grade', text: health.grade || '' }) : null
+    );
+    append(frag, sumline);
+
+    /* KPI 磁贴 */
+    var dnsblListNow = Array.isArray((d.dnsbl || {}).list) ? d.dnsbl.list : [];
+    var listedNow = dnsblListNow.filter(function (x) { return x.status === 'listed'; }).length;
+    var kpis = h('div', { class: 'kpis' },
+      kpi('健康分', score != null ? String(score) : '—', health.grade ? (health.grade + (health.ceiling != null ? ' · 上限 ' + health.ceiling : '')) : '', gcls),
+      kpi('网络类型', typeLabel(health.ipType), type.pseudoResi ? '疑似伪家宽' : (native.verdict ? nativeLabel(native.verdict) : '')),
+      kpi('原生性', nativeLabel(native.verdict), native.regCountry ? '注册 ' + native.regCountry : ''),
+      kpi('开放端口', Array.isArray(exposure.ports) ? String(exposure.ports.length) : '—', Array.isArray(exposure.ports) && exposure.ports.length ? exposure.ports.slice(0, 4).join(' / ') + (exposure.ports.length > 4 ? ' …' : '') : '未扫描', typeof exposure.ports === 'object' && exposure.ports.length ? 'good' : ''),
+      kpi('DNSBL', dnsblListNow.length ? listedNow + ' / ' + dnsblListNow.length : '—', listedNow ? '命中 ' + listedNow + ' 项' : '未命中', listedNow ? 'bad' : (dnsblListNow.length ? 'good' : '')),
+      kpi('人类流量', typeof network.humanPct === 'number' ? network.humanPct + '%' : '—', network.radarDate ? 'Radar · ' + network.radarDate : '无数据', '')
+    );
+
+    append(frag, h('section', { class: 'card idcard' }, idMain, scoreBox, kpis));
 
     var facts = [];
     facts.push(fact('运营者', holder));
@@ -1307,10 +1357,6 @@
         h('pre', { class: 'json', text: rawText })
       ];
     }));
-
-    append(frag, h('p', { class: 'meta' },
-      h('a', { attrs: { href: 'https://ipx.al/AS' + encodeURIComponent(String(asn)), target: '_blank', rel: 'noopener noreferrer' } }, '在 ipx.al 查看 AS' + asn + ' 页面')
-    ));
 
     return frag;
   }
@@ -1388,6 +1434,13 @@
   paintThemeButton();
 
   renderExamples();
+  (function paintChrome() {
+    var slot = document.querySelector('.search-ic');
+    if (slot) slot.appendChild(icon('search', 18));
+    if (selfBtn && !selfBtn.querySelector('svg')) selfBtn.insertBefore(icon('zap', 14), selfBtn.firstChild);
+    var brandEl = document.querySelector('.brand');
+    if (brandEl && !brandEl.querySelector('svg')) brandEl.insertBefore(icon('radar', 17), brandEl.firstChild);
+  })();
 
   (function boot() {
     var params = new URLSearchParams(location.search);
