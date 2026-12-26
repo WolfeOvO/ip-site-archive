@@ -1,0 +1,90 @@
+# IP 查询页（ip.example.com）
+
+一个纯静态的 IP 情报查询页面：输入 IPv4 / IPv6 / 域名 / ASN，浏览器直接调用
+[ipx.al](https://ipx.al) 的公开 API，把健康分、原生性、网络类型、风险维度、多源定位、
+DNSBL、暴露面、路由历史画成可读的图表。
+
+- 无构建步骤：三个静态文件（`index.html` + `assets/app.js` + `assets/style.css`）
+- 无第三方运行时依赖：图表全部是手写 SVG / DOM，没有引入任何图表库
+- 无后端：查询请求由浏览器直发 `https://ipx.al`，源站只托管静态文件
+- 无追踪：页面不加载分析脚本；最近查询只写浏览器 localStorage
+
+## 目录
+
+```
+site/                      部署到站点根目录的内容
+  index.html
+  favicon.svg
+  assets/app.js            全部逻辑（渲染、图表、交互）
+  assets/style.css         设计令牌 + 组件样式 + 响应式
+  assets/theme.js          首屏前应用深浅色，避免闪白
+  assets/fonts/            JetBrains Mono（OFL-1.1，附许可证）
+deploy/
+  ip-query.conf     nginx server 块
+  headers.inc              安全响应头（被每个 location include）
+deploy.sh                  把 site/ 同步到源站并 reload nginx
+```
+
+## 部署
+
+```bash
+# 目标机器上：把 site/ 覆盖到源站目录，把 deploy/ 两个文件放到 nginx 配置目录
+./deploy.sh
+```
+
+`deploy.sh` 里的路径是本次部署用的默认值，换机器时改这三个变量即可：
+`SITE_DIR`（静态文件根）、`CONF_DIR`（nginx conf.d）、`NGINX_RELOAD`（reload 命令）。
+
+## 改完静态资源必须做的事
+
+`index.html` 里三个资源都带 `?v=N`。CDN 对 `/assets/` 做了 7 天缓存，
+**每次改 `app.js` / `style.css` / `theme.js` 都要把 `v` 加一**，否则线上仍会拿到旧文件：
+
+```bash
+sed -i 's/?v=25/?v=26/g' site/index.html
+```
+
+## 数据源与字段
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /api/report/{ip\|domain\|self}` | 主报告：健康分、类型、原生性、风险、定位、DNSBL、暴露面 |
+| `GET /api/asn/{n}` | ASN 概览：前缀数、上下游、人类流量、风险库 |
+| `GET /api/neighbors/{ipv4}` | 同 /24 采样反向解析（IPv6 返回 `supported:false`） |
+
+`/api/report/self` 是 `no-store`，其余报告在边缘缓存约 10 分钟。
+`/api/report/AS13335` 这种写法**不可用**（返回 404），ASN 必须走 `/api/asn/`。
+
+## 可视化清单
+
+| 图表 | 数据来源 | 说明 |
+| --- | --- | --- |
+| 健康分圆环 | `health.score` / `health.ceiling` | 分档配色，A+ ≥85 / A ≥70 / B ≥50 / C ≥30 |
+| 扣分瀑布 | `health.items` 的负数项 | 类型上限 → 每笔扣分 → 最终分；悬停高亮对应明细行 |
+| 风险点阵 | `categories[].checks[]` | 每个维度一圈，命中红 / 干净绿 / 未检测虚线；点击高亮下方卡片 |
+| 人类流量量尺 | `network.humanPct` | 0–100 刻度，带 Cloudflare Radar 日期 |
+| 多源定位一致性 | `sources[].country` | 与使用国逐条比对，✓ / ≠ |
+| DNSBL 矩阵 | `dnsbl.list[]` | 13 格：命中 / 干净 / 查询失败 |
+| 路由时间线 | `routing.originHistory[]` | 按真实起止日期定位，最多画最近 18 段 |
+| 端口面板 | `exposure.ports[]` | 常见端口标注服务名 |
+| 同网段邻居点阵 | `/api/neighbors/{ip}` | 每格一个采样地址，有 PTR 或类型判定才上色 |
+
+## 交互与可访问性
+
+- 输入框回车提交；`?q=...` 可分享、可刷新复现；非法输入就地报错并可重新查询
+- 所有折叠块用原生 `<details>`，键盘可达
+- 复制 IP、复制 JSON；深浅色跟随系统，可手动覆盖并记忆
+- 颜色之外始终有文字（命中/未命中/未检测），不单靠颜色传达状态
+- `prefers-reduced-motion` 下关掉动画与滚动过渡
+- 窄屏（≤640px）表格转为逐行卡片，避免横向滚动
+
+## 字体
+
+`assets/fonts/` 是 JetBrains Mono 的 Regular / Medium / SemiBold / Bold，
+许可证见 `assets/fonts/JetBrainsMono-OFL.txt`（SIL Open Font License 1.1）。
+正文使用系统字体栈，不额外加载中文字体。
+
+## 许可
+
+页面代码以 MIT 许可发布；ipx.al 的数据与评分口径归其作者所有，页面只做展示，
+评分方法与数据源见 <https://ipx.al/about>。
