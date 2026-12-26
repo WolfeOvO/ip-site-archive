@@ -146,14 +146,15 @@
     });
     root.querySelectorAll('details > summary').forEach(function (sm) {
       if (sm.dataset.iconDone) return;
-      var label = sm.firstChild && sm.firstChild.textContent ? sm.firstChild.textContent.trim() : '';
+      var labelEl = sm.querySelector('.sm-label');
+      var label = labelEl ? labelEl.textContent.trim() : '';
       var name = label.indexOf('多源') === 0 ? 'globe' : label.indexOf('注册') === 0 ? 'route'
         : label.indexOf('风险源') === 0 ? 'list' : label.indexOf('黑名单') === 0 ? 'shield-check'
         : label.indexOf('原始') === 0 ? 'code-2' : '';
-      if (!name) return;
+      if (!name || !labelEl) return;
       sm.dataset.iconDone = '1';
       sm.classList.add('with-ic');
-      sm.insertBefore(icon(name, 14), sm.firstChild);
+      labelEl.insertBefore(icon(name, 14), labelEl.firstChild);
     });
   }
   function mountCharts(root) {
@@ -451,7 +452,7 @@
 
   function detailsBlock(title, countText, buildBody) {
     var d = h('details');
-    var s = h('summary', null, h('span', { text: title }));
+    var s = h('summary', null, h('span', { class: 'sm-label', text: title }));
     if (countText) append(s, h('span', { class: 'count', text: countText }));
     append(d, s);
     var body = h('div', { class: 'body' });
