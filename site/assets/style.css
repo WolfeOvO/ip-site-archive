@@ -432,3 +432,29 @@ pre.json::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
   .wf-row .wf-name{font-size:11.5px}
   .wf-num{font-size:11px}
 }
+
+/* ================= 图标 / 国旗 / ECharts 容器 / 浮层 ================= */
+.ic{display:inline-block;vertical-align:-.18em;flex:none;color:currentColor}
+.flag{display:inline-block;width:21px;height:15px;border-radius:2px;vertical-align:-2px;margin-right:6px;box-shadow:0 0 0 1px var(--line);object-fit:cover;flex:none}
+.chart{width:100%;min-height:120px}
+.meter-title{display:flex;align-items:center;gap:6px}
+.meter-title .ic{color:var(--accent)}
+
+.tip{
+  position:fixed;z-index:90;max-width:320px;padding:8px 10px;border-radius:10px;
+  background:var(--surface);border:1px solid var(--line);color:var(--ink);
+  box-shadow:0 10px 30px rgba(0,0,0,.16);font-size:12px;line-height:1.5;
+  pointer-events:none;opacity:0;transform:translateY(2px);
+  transition:opacity .12s ease-out,transform .12s ease-out;
+}
+.tip.show{opacity:1;transform:none}
+.tip-row{display:flex;gap:10px;justify-content:space-between;align-items:baseline}
+.tip-k{color:var(--ink-3);white-space:nowrap}
+.tip-v{color:var(--ink);text-align:right;overflow-wrap:anywhere}
+.tip-v.mono{font-family:var(--mono)}
+@media (prefers-reduced-motion:reduce){
+  .tip{transition:none}
+}
+.card > h2.with-ic,details > summary.with-ic{display:flex;align-items:center;gap:7px}
+.card > h2.with-ic .ic,details > summary.with-ic .ic{color:var(--ink-3)}
+details > summary.with-ic .count{margin-left:auto}

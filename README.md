@@ -69,6 +69,16 @@ sed -i 's/?v=25/?v=26/g' site/index.html
 | 端口面板 | `exposure.ports[]` | 常见端口标注服务名 |
 | 同网段邻居点阵 | `/api/neighbors/{ip}` | 每格一个采样地址，有 PTR 或类型判定才上色 |
 
+
+## 图标 / 国旗 / 图表库
+
+| 目录 | 内容 | 许可 |
+| --- | --- | --- |
+| `assets/flags/` | flag-icons 4x3 SVG 国旗（278 面，Windows 上 emoji 国旗不渲染，所以自托管 SVG） | MIT |
+| `assets/icons/` | Lucide 图标 47 个 + `sprite.svg`（雪碧图，`<use href="#i-name">`） | ISC |
+| `assets/vendor/echarts.min.js` | Apache ECharts 6.1.0，交互图表（雷达/仪表/环形/时间线/关系图） | Apache-2.0 |
+| `assets/viz.js` | 图表层：统一主题取色、统一 tooltip、主题切换重绘 | 本仓库 MIT |
+
 ## 交互与可访问性
 
 - 输入框回车提交；`?q=...` 可分享、可刷新复现；非法输入就地报错并可重新查询

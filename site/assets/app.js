@@ -47,6 +47,126 @@
     else parent.appendChild(node);
   }
 
+  /* Lucide 图标（/assets/icons/sprite.svg 内联雪碧图） */
+  function icon(name, size, cls) {
+    var u = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(u, 'svg');
+    svg.setAttribute('class', 'ic' + (cls ? ' ' + cls : ''));
+    svg.setAttribute('width', String(size || 16));
+    svg.setAttribute('height', String(size || 16));
+    svg.setAttribute('aria-hidden', 'true');
+    var use = document.createElementNS(u, 'use');
+    use.setAttributeNS('http://www.w3.org/1999/xlink', 'href', '/assets/icons/sprite.svg#i-' + name);
+    use.setAttribute('href', '/assets/icons/sprite.svg#i-' + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  /* 自托管 SVG 国旗（/assets/flags/<cc>.svg，来自 flag-icons，MIT）。
+     不用 emoji：Windows Chrome 不渲染旗帜 emoji。 */
+  function flagImg(cc, alt) {
+    if (!cc || !/^[A-Za-z]{2}$/.test(cc)) return null;
+    var img = h('img', {
+      class: 'flag',
+      attrs: {
+        src: '/assets/flags/' + encodeURIComponent(cc.toLowerCase()) + '.svg',
+        alt: alt || cc.toUpperCase(),
+        width: '21', height: '15', loading: 'lazy', decoding: 'async'
+      }
+    });
+    img.addEventListener('error', function () { img.remove(); }, { once: true });
+    return img;
+  }
+
+  /* 单例浮层 tooltip：跟鼠标，可键盘打开，延迟隐藏 */
+  var tipEl = null, tipHideTimer = null;
+  function tip() {
+    if (!tipEl) {
+      tipEl = h('div', { class: 'tip', attrs: { role: 'tooltip' } });
+      document.body.appendChild(tipEl);
+      document.addEventListener('scroll', hideTipNow, { passive: true, capture: true });
+    }
+    return tipEl;
+  }
+  function hideTipNow() { if (tipEl) tipEl.classList.remove('show'); }
+  function bindTip(el, getContent) {
+    var show = function (ev) {
+      var t = tip();
+      var content = getContent();
+      if (!content) return;
+      t.replaceChildren();
+      append(t, content);
+      t.classList.add('show');
+      var r = el.getBoundingClientRect();
+      var tw = t.offsetWidth, th = t.offsetHeight;
+      var x = r.left + r.width / 2 - tw / 2;
+      var y = r.top - th - 8;
+      x = Math.max(8, Math.min(x, window.innerWidth - tw - 8));
+      if (y < 8) y = r.bottom + 8;
+      t.style.left = x + 'px';
+      t.style.top = y + 'px';
+    };
+    el.addEventListener('mouseenter', function () { clearTimeout(tipHideTimer); show(); });
+    el.addEventListener('mouseleave', function () { clearTimeout(tipHideTimer); tipHideTimer = setTimeout(hideTipNow, 180); });
+    el.addEventListener('focus', function () { clearTimeout(tipHideTimer); show(); });
+    el.addEventListener('blur', function () { clearTimeout(tipHideTimer); tipHideTimer = setTimeout(hideTipNow, 180); });
+    el.addEventListener('click', function () { show(); });
+  }
+  function tipContent(rows) {
+    var box = h('div', { class: 'tip-body' });
+    rows.forEach(function (r) {
+      append(box, h('div', { class: 'tip-row' },
+        h('span', { class: 'tip-k', text: r[0] }),
+        h('span', { class: 'tip-v' + (r[2] ? ' mono' : ''), text: r[1] })
+      ));
+    });
+    return box;
+  }
+
+  /* ECharts 图表容器：先占位，插入 DOM 后再 init（echarts 需要容器有尺寸） */
+  function chartBox(kind, data, height, label) {
+    var el = h('div', { class: 'chart', attrs: { role: 'img', 'aria-label': label || ('图表：' + kind) } });
+    el.style.height = (height || 220) + 'px';
+    el.__chart = { kind: kind, data: data };
+    return el;
+  }
+  var SECTION_ICON = {
+    '概览': 'map', '健康分构成': 'gauge', '风险维度': 'shield', '上游关系': 'network',
+    '多源定位': 'globe', '注册与路由': 'route', '风险源明细': 'list',
+    '黑名单与暴露面': 'shield-check', '原始数据（JSON）': 'code-2'
+  };
+  function decorateIcons(root) {
+    root.querySelectorAll('.card > h2').forEach(function (h2) {
+      if (h2.dataset.iconDone) return;
+      var name = SECTION_ICON[h2.textContent.trim()];
+      if (!name) return;
+      h2.dataset.iconDone = '1';
+      h2.classList.add('with-ic');
+      h2.insertBefore(icon(name, 14), h2.firstChild);
+    });
+    root.querySelectorAll('details > summary').forEach(function (sm) {
+      if (sm.dataset.iconDone) return;
+      var label = sm.firstChild && sm.firstChild.textContent ? sm.firstChild.textContent.trim() : '';
+      var name = label.indexOf('多源') === 0 ? 'globe' : label.indexOf('注册') === 0 ? 'route'
+        : label.indexOf('风险源') === 0 ? 'list' : label.indexOf('黑名单') === 0 ? 'shield-check'
+        : label.indexOf('原始') === 0 ? 'code-2' : '';
+      if (!name) return;
+      sm.dataset.iconDone = '1';
+      sm.classList.add('with-ic');
+      sm.insertBefore(icon(name, 14), sm.firstChild);
+    });
+  }
+  function mountCharts(root) {
+    decorateIcons(root);
+    if (!window.IPQ || !window.IPQ.has) return;
+    root.querySelectorAll('.chart').forEach(function (el) {
+      if (el.__chart && !el.__mounted) {
+        el.__mounted = true;
+        try { window.IPQ.render(el, el.__chart.kind, el.__chart.data); } catch (e) { /* 图表失败不影响文字结果 */ }
+      }
+    });
+  }
+
   function chip(label, cls) {
     return h('span', { class: 'chip' + (cls ? ' ' + cls : '') }, label);
   }
@@ -59,14 +179,12 @@
     }, label);
   }
 
-  var COPY_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
-
   function copyBtn(value, label) {
     var b = h('button', {
       class: 'copy',
       attrs: { type: 'button', 'aria-label': '复制 ' + (label || value), title: '复制' }
     });
-    b.innerHTML = COPY_ICON;
+    b.appendChild(icon('copy', 16));
     b.addEventListener('click', function () { copyText(String(value), b); });
     return b;
   }
@@ -124,12 +242,7 @@
     ['is_hosting', '机房'], ['is_crawler', '爬虫']
   ];
 
-  function flagEmoji(cc) {
-    if (!cc || !/^[A-Za-z]{2}$/.test(cc)) return '';
-    return String.fromCodePoint.apply(null, cc.toUpperCase().split('').map(function (c) {
-      return 0x1F1E6 + c.charCodeAt(0) - 65;
-    }));
-  }
+  function flagNode(cc) { return flagImg(cc, cc ? cc.toUpperCase() : ''); }
 
   function typeLabel(t) { return TYPE_LABEL[t] || t || '—'; }
   function nativeLabel(v) { return NATIVE_LABEL[v] || v || '—'; }
@@ -279,9 +392,11 @@
       clearStatus();
       if (norm.kind === 'asn') {
         resultEl.replaceChildren(renderASN(data));
+        mountCharts(resultEl);
         document.title = norm.q + ' · IP 查询';
       } else {
         resultEl.replaceChildren(renderReport(data, { kind: norm.kind, self: norm.target === 'self' }));
+        mountCharts(resultEl);
         document.title = (data.ip || norm.q) + ' · IP 查询';
         loadNeighbors(data, token);
       }
@@ -780,8 +895,9 @@
 
     var metaBits = [];
     if (loc.country) {
-      var flag = flagEmoji(loc.country);
-      metaBits.push((flag ? flag + ' ' : '') + countryName(loc.country));
+      var flag = flagNode(loc.country);
+      if (flag) metaBits.push(flag);
+      metaBits.push(countryName(loc.country));
     }
     if (loc.city) metaBits.push(loc.city);
     if (d.asn) metaBits.push('AS' + d.asn);
@@ -838,11 +954,10 @@
     var overviewCard = h('section', { class: 'card' }, h('h2', { text: '概览' }), factsGrid(facts));
     var geo = geoConsensus(Array.isArray(d.sources) ? d.sources : [], native);
     if (geo) append(overviewCard, geo);
-    var meter = humanMeter(typeof network.humanPct === 'number' ? network.humanPct : null);
-    if (meter) {
+    if (typeof network.humanPct === 'number') {
       append(overviewCard, h('div', { class: 'meter-block' },
-        h('p', { class: 'meter-title', text: '所在 ASN 的人类流量占比' + (network.radarDate ? ' · Cloudflare Radar ' + network.radarDate : '') }),
-        h('div', { class: 'viz' }, meter)
+        h('p', { class: 'meter-title' }, icon('activity', 14), ' 所在 ASN 的人类流量占比' + (network.radarDate ? ' · Cloudflare Radar ' + network.radarDate : '')),
+        chartBox('gauge', { pct: network.humanPct, date: network.radarDate }, 150, '人类流量 ' + network.humanPct + '%')
       ));
     }
     append(frag, overviewCard);
@@ -898,6 +1013,7 @@
     var categories = Array.isArray(d.categories) ? d.categories : [];
     if (categories.length) {
       var ccard = h('section', { class: 'card' }, h('h2', { text: '风险维度' }));
+      append(ccard, chartBox('radar', { categories: categories }, 340, '风险维度雷达图'));
       append(ccard, h('div', { class: 'viz' }, riskDotMatrix(categories)));
       append(ccard, h('p', { class: 'legend' },
         h('span', { class: 'lg-dot ok' }), ' 未见命中　',
@@ -992,7 +1108,10 @@
         ]));
         if (Array.isArray(routing.originHistory) && routing.originHistory.length) {
           var timeline = routeTimeline(routing.originHistory);
-          if (timeline) append(out, subBlock('路由历史时间线' + (routing.originHistory.length > 18 ? '（最近 18 / 共 ' + routing.originHistory.length + ' 段）' : ''), h('div', { class: 'viz' }, timeline)));
+          if (timeline) {
+            append(out, subBlock('路由历史时间线' + (routing.originHistory.length > 18 ? '（最近 18 / 共 ' + routing.originHistory.length + ' 段）' : ''),
+              h('div', null, chartBox('timeline', { history: routing.originHistory }, 260, '路由历史时间线'), h('div', { class: 'viz' }, timeline))));
+          }
           var hist = routing.originHistory.slice(-12).reverse();
           append(out, subBlock('路由历史' + (routing.originHistory.length > 12 ? '（最近 12 条 / 共 ' + routing.originHistory.length + ' 条）' : ''), table([
             { label: 'ASN', render: function (r) { return typeof r === 'object' ? (r.asn ? 'AS' + r.asn : JSON.stringify(r)) : String(r); }, mono: true },
@@ -1038,6 +1157,7 @@
           var errored = dnsblList.filter(function (x) { return x.status === 'error'; }).length;
           append(out, h('p', { class: 'meta', text: '命中 ' + listed + ' / ' + dnsblList.length + (errored ? '，另有 ' + errored + ' 项查询失败' : '') }));
           append(out, subBlock('邮件黑名单（DNSBL）', h('div', null,
+            chartBox('donut', { list: dnsblList }, 200, 'DNSBL 命中情况'),
             h('div', { class: 'viz' }, dnsblGrid(dnsblList)),
             table([
             { label: '名称', key: 'name' },
@@ -1156,6 +1276,11 @@
 
     append(frag, h('section', { class: 'card' }, h('h2', { text: '概览' }), factsGrid(facts)));
 
+    if (Array.isArray(d.upstreams) && d.upstreams.length) {
+      append(frag, h('section', { class: 'card' }, h('h2', { text: '上游关系' }),
+        chartBox('asngraph', d, 280, 'AS' + asn + ' 上游关系图')));
+    }
+
     if (Array.isArray(pref.sample) && pref.sample.length) {
       var out = [table([
         { label: '前缀', key: '', mono: true, render: function (r) { return r; } }
@@ -1248,11 +1373,18 @@
     return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   }
 
+  function paintThemeButton() {
+    themeBtn.replaceChildren();
+    themeBtn.appendChild(icon(currentTheme() === 'dark' ? 'sun' : 'moon', 18));
+  }
   themeBtn.addEventListener('click', function () {
     var next = currentTheme() === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* ignore */ }
+    paintThemeButton();
+    if (window.IPQ && window.IPQ.refresh) window.IPQ.refresh();
   });
+  paintThemeButton();
 
   renderExamples();
 
