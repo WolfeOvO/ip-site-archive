@@ -79,6 +79,15 @@ sed -i 's/?v=25/?v=26/g' site/index.html
 | `assets/vendor/echarts.min.js` | Apache ECharts 6.1.0，交互图表（雷达/仪表/环形/时间线/关系图） | Apache-2.0 |
 | `assets/viz.js` | 图表层：统一主题取色、统一 tooltip、主题切换重绘 | 本仓库 MIT |
 
+
+## 视觉层（v38 · Signal Console）
+
+- 健康分决定 `--grade` 主色：圆环、标题强调、圆环辉光、吸附条、KPI 顶部色条全跟着变
+- 首屏：网格底纹 + 顶部光晕、命令条式搜索框、`查我的 IP` 与示例查询同一行
+- 结果区：顶部吸附摘要条（滚动时始终可见 IP/类型/分数）+ 6 个 KPI 磁贴 + 图表卡片
+- 卡片入场 340ms `cubic-bezier(.23,1,.32,1)` 错峰浮现，`prefers-reduced-motion` 下关闭
+- 已移除页脚免责声明、首屏说明与所有 ipx.al 外链（用户要求）
+
 ## 交互与可访问性
 
 - 输入框回车提交；`?q=...` 可分享、可刷新复现；非法输入就地报错并可重新查询
