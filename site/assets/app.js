@@ -393,11 +393,13 @@
     steps.push({ label: '健康分', pts: 0, val: score, kind: 'end' });
 
     var maxV = Math.max.apply(null, steps.map(function (x) { return x.val; }).concat([100])) || 100;
+    var raw = base + neg.reduce(function (a, b) { return a + b.pts; }, 0);
+    var clampNote = raw < 0 ? '（扣分合计超过上限，最低按 0 计）' : '';
     var wrap = h('div', { class: 'wf' });
     var head = h('div', { class: 'wf-head' },
       h('span', { text: '类型上限 ' + base }),
       h('span', { text: neg.length ? (neg.length + ' 项扣分，共 ' + neg.reduce(function (a, b) { return a + b.pts; }, 0)) : '无扣分' }),
-      h('span', { text: '健康分 ' + score })
+      h('span', { text: '健康分 ' + score + clampNote })
     );
     append(wrap, head);
     var axis = h('div', { class: 'wf-axisrow' });
