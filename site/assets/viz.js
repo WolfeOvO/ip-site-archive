@@ -1,4 +1,4 @@
-/* ip.example.com — ECharts 交互图表层。
+/* IP 查询页 — ECharts 交互图表层。
    所有图表用本文件统一创建：统一取主题色、统一 tooltip、统一主题切换重绘、统一 resize。 */
 (function () {
   'use strict';

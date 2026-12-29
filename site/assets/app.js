@@ -1,4 +1,4 @@
-/* ip.example.com — 前端逻辑。数据来自 ipx.al 公开 API，全部在浏览器内完成。 */
+/* IP 查询页 — 前端逻辑。数据来自 ipx.al 公开 API，全部在浏览器内完成。 */
 (function () {
   'use strict';
 

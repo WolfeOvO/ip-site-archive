@@ -1,4 +1,4 @@
-/* ip.example.com — 查询结果页样式。无外部依赖，仅本地字体。 */
+/* IP 查询页 — 查询结果页样式。无外部依赖，仅本地字体。 */
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/assets/fonts/JetBrainsMono-Regular.woff2") format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url("/assets/fonts/JetBrainsMono-Medium.woff2") format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:600;font-display:swap;src:url("/assets/fonts/JetBrainsMono-SemiBold.woff2") format("woff2")}

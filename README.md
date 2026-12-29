@@ -1,11 +1,13 @@
-# IP 查询页（ip.example.com）
+# IP 查询页
 
 一个纯静态的 IP 情报查询页面：输入 IPv4 / IPv6 / 域名 / ASN，浏览器直接调用
 [ipx.al](https://ipx.al) 的公开 API，把健康分、原生性、网络类型、风险维度、多源定位、
 DNSBL、暴露面、路由历史画成可读的图表。
 
-- 无构建步骤：三个静态文件（`index.html` + `assets/app.js` + `assets/style.css`）
-- 无第三方运行时依赖：图表全部是手写 SVG / DOM，没有引入任何图表库
+> 原部署站点已下线，本仓库作为静态前端源码归档保留。
+
+- 无构建步骤：`site/` 是可直接部署的静态文件
+- 运行时资源全部本地自带（ECharts 6.1.0、Lucide 图标、SVG 国旗），不依赖外部 CDN
 - 无后端：查询请求由浏览器直发 `https://ipx.al`，源站只托管静态文件
 - 无追踪：页面不加载分析脚本；最近查询只写浏览器 localStorage
 
@@ -20,7 +22,7 @@ site/                      部署到站点根目录的内容
   assets/theme.js          首屏前应用深浅色，避免闪白
   assets/fonts/            JetBrains Mono（OFL-1.1，附许可证）
 deploy/
-  ip-query.conf     nginx server 块
+  ip-query.conf            nginx server 块示例
   headers.inc              安全响应头（被每个 location include）
 deploy.sh                  把 site/ 同步到源站并 reload nginx
 ```
@@ -28,20 +30,20 @@ deploy.sh                  把 site/ 同步到源站并 reload nginx
 ## 部署
 
 ```bash
-# 目标机器上：把 site/ 覆盖到源站目录，把 deploy/ 两个文件放到 nginx 配置目录
+# 按需用环境变量覆盖 SITE_DIR / CONF_DIR / NGINX_RELOAD / NGINX_TEST
 ./deploy.sh
 ```
 
-`deploy.sh` 里的路径是本次部署用的默认值，换机器时改这三个变量即可：
-`SITE_DIR`（静态文件根）、`CONF_DIR`（nginx conf.d）、`NGINX_RELOAD`（reload 命令）。
+默认值见 `deploy.sh`。`deploy/ip-query.conf` 中的 `server_name`、证书路径、日志路径
+以及 `headers.inc` 路径需要按实际环境调整；启用 HTTPS 的示例写在配置文件注释里。
 
 ## 改完静态资源必须做的事
 
-`index.html` 里三个资源都带 `?v=N`。CDN 对 `/assets/` 做了 7 天缓存，
-**每次改 `app.js` / `style.css` / `theme.js` 都要把 `v` 加一**，否则线上仍会拿到旧文件：
+`index.html` 里的资源都带 `?v=N`。若部署在 CDN 后且对 `/assets/` 设置了长缓存，
+**每次改 `app.js` / `style.css` / `theme.js` / `viz.js` 都要把 `v` 加一**，否则线上仍会拿到旧文件：
 
 ```bash
-sed -i 's/?v=25/?v=26/g' site/index.html
+sed -i 's/?v=38/?v=39/g' site/index.html
 ```
 
 ## 数据源与字段
@@ -86,7 +88,7 @@ sed -i 's/?v=25/?v=26/g' site/index.html
 - 首屏：网格底纹 + 顶部光晕、命令条式搜索框、`查我的 IP` 与示例查询同一行
 - 结果区：顶部吸附摘要条（滚动时始终可见 IP/类型/分数）+ 6 个 KPI 磁贴 + 图表卡片
 - 卡片入场 340ms `cubic-bezier(.23,1,.32,1)` 错峰浮现，`prefers-reduced-motion` 下关闭
-- 已移除页脚免责声明、首屏说明与所有 ipx.al 外链（用户要求）
+- 页脚免责声明、首屏说明与所有 ipx.al 外链已移除
 
 ## 交互与可访问性
 
